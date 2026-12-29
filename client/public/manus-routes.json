@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"Expedientes"},{"path":"/proyecto/:id","title":"Expediente"},{"path":"/proyecto/:id/inspeccion/:iid","title":"Inspección ITE"}]}
