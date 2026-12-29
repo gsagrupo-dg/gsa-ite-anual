@@ -9,7 +9,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { compareInspections } from "@/lib/compare";
-import { deletePhoto } from "@/lib/db";
+import { deletePhoto, listPhotos, putPhoto } from "@/lib/db";
+import { photosAtTimes } from "@/lib/photo-time";
 import { forgetPhotoUrl } from "@/components/PhotoImg";
 import {
   ACTIONS,
@@ -323,13 +324,19 @@ export default function ElementsTab({ inspection, prev, update, notifyPhotosChan
           prevYear={prev?.year ?? null}
           changeType={editor.element ? changeOf.get(editor.element.id) : undefined}
           onClose={() => setEditor(null)}
-          onSave={(form, photoIds) => {
+          onSave={async (form, photoIds) => {
             const now = Date.now();
+            const id = editor.element?.id ?? nanoid(12);
+            // Las fotos quedan asociadas a este daño en la galería y en el Excel.
+            for (const p of await listPhotos(inspection.id)) {
+              if (photoIds.includes(p.id)) await putPhoto({ ...p, elementId: id, kind: "dano" });
+            }
+            notifyPhotosChanged();
             if (editor.element) {
               update(i => ({ ...i, elements: i.elements.map(e => (e.id === editor.element!.id ? { ...e, ...form, photoIds, updatedAt: now } : e)) }));
               toast.success("Daño actualizado");
             } else {
-              const el: InspectionElement = { ...form, id: nanoid(12), originId: null, photoIds, createdAt: now, updatedAt: now };
+              const el: InspectionElement = { ...form, id, originId: null, photoIds, createdAt: now, updatedAt: now };
               update(i => ({ ...i, elements: [...i.elements, el] }));
               toast.success("Daño añadido");
             }
@@ -397,6 +404,19 @@ function ElementEditor({
   const [form, setForm] = useState<FormState>(() => (element ? { ...element } : { ...EMPTY_FORM, ...preset }));
   const [photoIds, setPhotoIds] = useState<string[]>(element?.photoIds ?? []);
   const [added, setAdded] = useState<string[]>([]);
+
+  const [hora, setHora] = useState("");
+
+  const linkByTime = async () => {
+    const found = photosAtTimes(await listPhotos(inspection.id), hora).filter(p => !photoIds.includes(p.id));
+    if (!found.length) {
+      toast.error("No hay fotos nuevas con esa hora. Súbelas primero en la pestaña Fotos.");
+      return;
+    }
+    setPhotoIds(prev => [...prev, ...found.map(p => p.id)]);
+    setHora("");
+    toast.success(found.length > 1 ? `${found.length} fotos vinculadas` : "Foto vinculada");
+  };
 
   const estanterias = useMemo(
     () => Array.from(new Set(inspection.elements.filter(e => !form.zona || e.zona === form.zona).map(e => e.estanteria).filter(Boolean))).sort((a, b) => a.localeCompare(b, "es", { numeric: true })),
@@ -554,6 +574,10 @@ function ElementEditor({
           <fieldset className="space-y-2">
             <legend className="mono-label mb-1 text-muted-foreground">04 · Fotografías ({photoIds.length})</legend>
             <PhotoPicker onPhotos={addPhotos} compact />
+            <div className="flex items-center gap-2">
+              <Input value={hora} onChange={e => setHora(e.target.value)} placeholder="Hora apuntada, p. ej. 10:32" aria-label="Hora de la foto" className="max-w-[240px]" />
+              <Button type="button" variant="outline" size="sm" disabled={!hora.trim()} onClick={linkByTime}>Buscar foto por hora</Button>
+            </div>
             {photoIds.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {photoIds.map((pid, i) => (
@@ -564,8 +588,11 @@ function ElementEditor({
                     <button
                       type="button"
                       onClick={async () => {
-                        await deletePhoto(pid);
-                        forgetPhotoUrl(pid);
+                        // Solo se borra lo subido ahora; el resto se desvincula y sigue en la galería.
+                        if (added.includes(pid)) {
+                          await deletePhoto(pid);
+                          forgetPhotoUrl(pid);
+                        }
                         setPhotoIds(prev => prev.filter(x => x !== pid));
                         setAdded(prev => prev.filter(x => x !== pid));
                         notifyPhotosChanged();

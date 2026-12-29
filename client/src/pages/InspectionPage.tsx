@@ -10,6 +10,8 @@ import PhotosTab from "@/pages/inspection/PhotosTab";
 import SummaryTab from "@/pages/inspection/SummaryTab";
 import { compareInspections } from "@/lib/compare";
 import * as db from "@/lib/db";
+import { importPreviousIte } from "@/lib/previous";
+import { toast } from "sonner";
 import { SEVERITY_ORDER, severityInfo, type Inspection, type Project, type StoredFile } from "@/lib/types";
 import { ChevronRight, Download, FileSpreadsheet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -42,6 +44,7 @@ export default function InspectionPage() {
     return (TABS.find(x => x.id === t)?.id ?? "resumen") as TabId;
   });
 
+  const [reload, setReload] = useState(0);
   const latest = useRef<Inspection | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -119,7 +122,7 @@ export default function InspectionPage() {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.id, params.iid]);
+  }, [params.id, params.iid, reload]);
 
   useEffect(() => {
     const t = new URLSearchParams(search).get("tab");
@@ -143,6 +146,22 @@ export default function InspectionPage() {
     else await db.deleteExcelFile(current.id, "prev");
     setPrev(p);
     await refreshFiles();
+  };
+
+  const onImportPrev = async (file: File) => {
+    flush();
+    try {
+      const result = await importPreviousIte(params.iid, file);
+      if (!result) {
+        toast.error("No se reconocen no conformidades en ese Excel (se espera el formato Anexo II).");
+        return;
+      }
+      toast.success(`ITE ${result.year} importada · ${result.count} no conformidades`);
+      setReload(r => r + 1);
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudo abrir el Excel. Debe ser .xlsx sin contraseña.");
+    }
   };
 
   const counts = useMemo(() => {
@@ -247,6 +266,7 @@ export default function InspectionPage() {
             key={`excel-${inspection.id}`}
             inspection={inspection}
             update={update}
+            onPreviousImported={() => setReload(r => r + 1)}
             notifyPhotosChanged={() => {
               refreshPhotos();
               refreshFiles();
@@ -257,7 +277,7 @@ export default function InspectionPage() {
           <ElementsTab inspection={inspection} prev={prev} update={update} notifyPhotosChanged={refreshPhotos} />
         </TabsContent>
         <TabsContent value="compare" className="pt-5">
-          <CompareTab inspection={inspection} prev={prev} prevOptions={[...(prev ? [prev] : []), ...prevOptions]} onChangePrev={onChangePrev} />
+          <CompareTab inspection={inspection} prev={prev} prevOptions={[...(prev ? [prev] : []), ...prevOptions]} onChangePrev={onChangePrev} onImportPrev={onImportPrev} />
         </TabsContent>
         <TabsContent value="photos" className="pt-5">
           <PhotosTab inspection={inspection} update={update} photoRev={photoRev} notifyPhotosChanged={refreshPhotos} />

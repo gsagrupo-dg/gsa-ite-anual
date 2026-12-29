@@ -17,11 +17,12 @@ interface Props {
   prev: Inspection | null;
   prevOptions: Inspection[];
   onChangePrev: (prevId: string) => Promise<void>;
+  onImportPrev: (file: File) => Promise<void>;
 }
 
 const VISIBLE_TYPES = CHANGE_TYPES.filter(t => t.id !== "no_localizado");
 
-export default function CompareTab({ inspection, prev, prevOptions, onChangePrev }: Props) {
+export default function CompareTab({ inspection, prev, prevOptions, onChangePrev, onImportPrev }: Props) {
   const [fType, setFType] = useState<ChangeType | null>(null);
   const [viewer, setViewer] = useState<ViewerState | null>(null);
   const [diff, setDiff] = useState<ExcelDiffRow[] | null>(null);
@@ -74,11 +75,24 @@ export default function CompareTab({ inspection, prev, prevOptions, onChangePrev
     return (
       <div className="paper-grid border border-dashed border-input bg-card/60 p-8">
         <GitCompare className="h-8 w-8 text-primary" />
-        <h3 className="mt-3 font-semibold">Primera inspección del expediente</h3>
+        <h3 className="mt-3 font-semibold">Falta la ITE anterior</h3>
         <p className="mt-1 max-w-lg text-sm text-muted-foreground">
-          No hay un año anterior con el que comparar. Cuando crees la inspección del próximo año a partir de esta, aquí aparecerán automáticamente los
-          daños nuevos, persistentes, empeorados, mejorados y reparados, y los cambios en el Excel.
+          Sube el Excel de la ITE del año pasado (Anexo II). Sus no conformidades pasarán a esta inspección como «Por revisar» y aquí verás las que
+          continúan, las reparadas y las nuevas. Si es tu primera ITE, no hace falta.
         </p>
+        <label className="mt-4 inline-flex cursor-pointer items-center gap-2 border border-primary bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+          <FileSpreadsheet className="h-4 w-4" /> Subir ITE anterior (.xlsx)
+          <input
+            type="file"
+            accept=".xlsx"
+            className="hidden"
+            onChange={e => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) onImportPrev(f);
+            }}
+          />
+        </label>
       </div>
     );
   }

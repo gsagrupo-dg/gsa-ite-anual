@@ -8,6 +8,7 @@ import * as db from "@/lib/db";
 import { applyCellEdits, buildWorkingCopy, loadWorkbook, removeResultSheets, workbookToBlob } from "@/lib/excel";
 import { buildGridSheet, cellDisplay, cellKind, editKey, type GridCell, type GridSheet } from "@/lib/grid";
 import { parseRealIteWorkbook } from "@/lib/ite-real";
+import { importPreviousIte } from "@/lib/previous";
 import { downloadBlob } from "@/lib/images";
 import type { AnchoredPhoto, CellEdit, Inspection } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -20,11 +21,12 @@ interface Props {
   inspection: Inspection;
   update: (fn: (i: Inspection) => Inspection) => void;
   notifyPhotosChanged: () => void;
+  onPreviousImported: () => void;
 }
 
 type Pos = { r: number; c: number };
 
-export default function ExcelTab({ inspection, update, notifyPhotosChanged }: Props) {
+export default function ExcelTab({ inspection, update, notifyPhotosChanged, onPreviousImported }: Props) {
   const [file, setFile] = useState<Awaited<ReturnType<typeof db.getExcelFile>> | null | undefined>(undefined);
   const [wb, setWb] = useState<Workbook | null>(null);
   const [sheetNames, setSheetNames] = useState<string[]>([]);
@@ -146,7 +148,8 @@ export default function ExcelTab({ inspection, update, notifyPhotosChanged }: Pr
       update(i => ({
         ...i,
         anchoredPhotos: i.anchoredPhotos.filter(a => names.has(a.sheet)),
-        elements: parsed.isAnexoII && parsed.elements.length ? parsed.elements : i.elements,
+        // No pisar daños heredados o ya registrados.
+        elements: parsed.isAnexoII && !i.elements.length ? parsed.elements : i.elements,
       }));
       if (parsed.isAnexoII) {
         const detail = `${parsed.elements.length} no conformidades en ${parsed.equipmentSheets.length} hojas de estantería`;
@@ -169,21 +172,15 @@ export default function ExcelTab({ inspection, update, notifyPhotosChanged }: Pr
     }
     setBusy("Leyendo el Excel anterior…");
     try {
-      const buffer = await f.arrayBuffer();
-      const previousBook = await loadWorkbook(buffer.slice(0));
-      const parsed = parseRealIteWorkbook(previousBook);
-      await db.putExcelFile(inspection.id, "prev", f.name, buffer);
-      if (inspection.prevId && parsed.isAnexoII && parsed.elements.length) {
-        const previousInspection = await db.getInspection(inspection.prevId);
-        if (previousInspection && previousInspection.elements.length === 0) {
-          await db.putInspection({ ...previousInspection, elements: parsed.elements, updatedAt: Date.now() });
-        }
-      }
+      const result = await importPreviousIte(inspection.id, f);
       setPrevFileName(f.name);
       setDiff(null);
       setShowDiff(false);
       notifyPhotosChanged();
-      toast.success(parsed.isAnexoII ? `Excel anterior cargado · ${parsed.elements.length} no conformidades reconocidas` : "Excel anterior de referencia cargado");
+      if (!result) toast.warning("No se reconocen no conformidades (formato Anexo II). Queda solo como Excel de referencia.");
+      else if (result.kept) toast.success(`Excel de referencia cargado. Se mantienen los daños ya registrados en ITE ${result.year}.`);
+      else toast.success(`ITE ${result.year} importada · ${result.count} no conformidades`);
+      if (result && !result.kept) onPreviousImported();
     } catch (err) {
       console.error(err);
       toast.error("No se pudo abrir el Excel anterior. Debe ser un archivo .xlsx sin contraseña.");

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { getPhoto, putPhoto } from "@/lib/db";
 import { compressImage } from "@/lib/images";
+import { captureTime } from "@/lib/photo-time";
 import type { Photo } from "@/lib/types";
 import { ImageOff, Camera } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
@@ -62,6 +63,8 @@ export interface NewPhoto {
   blob: Blob;
   width: number;
   height: number;
+  /** Hora de captura de la foto original. */
+  takenAt?: number;
 }
 
 /** Botones para hacer una foto con la cámara del móvil o elegir de la galería. */
@@ -87,7 +90,8 @@ export function PhotoPicker({
       const out: NewPhoto[] = [];
       for (const f of files) {
         const c = await compressImage(f);
-        out.push(c);
+        // La compresión elimina el EXIF: la hora se lee del original.
+        out.push({ ...c, takenAt: await captureTime(f) });
       }
       await onPhotos(out);
     } finally {
@@ -142,7 +146,7 @@ export async function storePhoto(opts: {
     caption: opts.caption ?? "",
     elementId: opts.elementId ?? null,
     kind: opts.kind,
-    takenAt: Date.now(),
+    takenAt: opts.img.takenAt ?? Date.now(),
   };
   await putPhoto(photo);
   return photo;

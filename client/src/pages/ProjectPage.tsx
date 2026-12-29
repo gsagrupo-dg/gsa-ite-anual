@@ -12,6 +12,7 @@ import NotFound from "@/pages/NotFound";
 import { createInspection, exportProjectBundle, setWorkExcel, todayIso, updateProject } from "@/lib/actions";
 import { compareInspections } from "@/lib/compare";
 import * as db from "@/lib/db";
+import { importPreviousIte } from "@/lib/previous";
 import { downloadBlob, safeFilename } from "@/lib/images";
 import { severityInfo, type Inspection, type Project } from "@/lib/types";
 import { ArrowRight, ChevronRight, FileDown, FileSpreadsheet, FileUp, MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
@@ -235,7 +236,7 @@ export default function ProjectPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                          <Link href={`/proyecto/${project.id}/inspeccion/${r.insp.id}?tab=exportar`}>
+                          <Link href={`/proyecto/${project.id}/inspeccion/${r.insp.id}?tab=export`}>
                             <FileDown className="h-4 w-4" /> Generar Excel nuevo
                           </Link>
                         </DropdownMenuItem>
@@ -356,7 +357,10 @@ function NewInspectionDialog({
     setBusy(true);
     try {
       const insp = await createInspection({ project, year, fecha, tecnico, prev: baseInsp });
-      if (file) await setWorkExcel(insp.id, file);
+      if (file) {
+        // Sin inspección de partida, el Excel subido es la ITE del año pasado.
+        if (baseInsp || !(await importPreviousIte(insp.id, file))) await setWorkExcel(insp.id, file);
+      }
       toast.success(`Inspección ${year} creada${baseInsp ? ` a partir de ${baseInsp.year}` : ""}`);
       onOpenChange(false);
       onCreated(insp.id);
@@ -417,7 +421,7 @@ function NewInspectionDialog({
               <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
                 <FileUp className="h-4 w-4" /> {file ? "Cambiar archivo" : "Subir Excel"}
               </Button>
-              <span className="min-w-0 truncate text-xs text-muted-foreground">{file ? `${file.name} · ${formatBytes(file.size)}` : "Excel nuevo/plantilla de este año, o el de la inspección anterior"}</span>
+              <span className="min-w-0 truncate text-xs text-muted-foreground">{file ? `${file.name} · ${formatBytes(file.size)}` : baseInsp ? "Excel nuevo o plantilla de este año" : "Excel de la ITE del año pasado"}</span>
               <input
                 ref={fileRef}
                 type="file"
