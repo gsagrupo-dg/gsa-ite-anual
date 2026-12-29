@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
-import fs from "node:fs";
 
-const JPEG = fs.readFileSync("/tmp/tinyjpeg.txt", "utf-8").trim();
+// Fixture mínimo embebido: los runners de CI no comparten archivos temporales del entorno local.
+const JPEG = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAGf/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9k=";
 
 vi.mock("./images", async () => {
   const actual = await vi.importActual<typeof import("./images")>("./images");
