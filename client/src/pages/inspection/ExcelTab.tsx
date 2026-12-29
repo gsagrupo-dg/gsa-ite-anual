@@ -167,20 +167,29 @@ export default function ExcelTab({ inspection, update, notifyPhotosChanged }: Pr
       toast.error("Solo se admiten Excel .xlsx.");
       return;
     }
-    const buffer = await f.arrayBuffer();
-    const previousBook = await loadWorkbook(buffer.slice(0));
-    const parsed = parseRealIteWorkbook(previousBook);
-    await db.putExcelFile(inspection.id, "prev", f.name, buffer);
-    if (inspection.prevId && parsed.isAnexoII && parsed.elements.length) {
-      const previousInspection = await db.getInspection(inspection.prevId);
-      if (previousInspection && previousInspection.elements.length === 0) {
-        await db.putInspection({ ...previousInspection, elements: parsed.elements, updatedAt: Date.now() });
+    setBusy("Leyendo el Excel anterior…");
+    try {
+      const buffer = await f.arrayBuffer();
+      const previousBook = await loadWorkbook(buffer.slice(0));
+      const parsed = parseRealIteWorkbook(previousBook);
+      await db.putExcelFile(inspection.id, "prev", f.name, buffer);
+      if (inspection.prevId && parsed.isAnexoII && parsed.elements.length) {
+        const previousInspection = await db.getInspection(inspection.prevId);
+        if (previousInspection && previousInspection.elements.length === 0) {
+          await db.putInspection({ ...previousInspection, elements: parsed.elements, updatedAt: Date.now() });
+        }
       }
+      setPrevFileName(f.name);
+      setDiff(null);
+      setShowDiff(false);
+      notifyPhotosChanged();
+      toast.success(parsed.isAnexoII ? `Excel anterior cargado · ${parsed.elements.length} no conformidades reconocidas` : "Excel anterior de referencia cargado");
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudo abrir el Excel anterior. Debe ser un archivo .xlsx sin contraseña.");
+    } finally {
+      setBusy(null);
     }
-    setPrevFileName(f.name);
-    setDiff(null);
-    setShowDiff(false);
-    toast.success(parsed.isAnexoII ? `Excel anterior cargado · ${parsed.elements.length} no conformidades reconocidas` : "Excel anterior de referencia cargado");
   };
 
   const copyPrev = async () => {
@@ -414,6 +423,9 @@ export default function ExcelTab({ inspection, update, notifyPhotosChanged }: Pr
           <Button size="sm" variant="outline" onClick={() => workInput.current?.click()}>
             <Upload className="h-3.5 w-3.5" /> Cambiar Excel
           </Button>
+          <Button size="sm" variant="outline" onClick={() => prevInput.current?.click()}>
+            <Copy className="h-3.5 w-3.5" /> {prevFileName ? "Cambiar Excel anterior" : "Añadir Excel anterior"}
+          </Button>
           <Button size="sm" variant="outline" onClick={downloadCopy} disabled={!!busy}>
             <Download className="h-3.5 w-3.5" /> Descargar copia
           </Button>
@@ -455,6 +467,17 @@ export default function ExcelTab({ inspection, update, notifyPhotosChanged }: Pr
             const f = e.target.files?.[0];
             e.target.value = "";
             if (f) uploadWork(f);
+          }}
+        />
+        <input
+          ref={prevInput}
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          className="hidden"
+          onChange={e => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) uploadPrev(f);
           }}
         />
       </div>

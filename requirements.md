@@ -36,7 +36,7 @@ Inspección Técnica de Estanterías (ITE, UNE 58014 / UNE-EN 15635) de forma an
 - Registro de daños por elemento: zona, estantería, nivel, ubicación (cuerpo), componente, tipo de daño, severidad (Rojo / Naranja / Amarillo / Verde), acción recomendada, observaciones, fotos.
 - Estado de cada daño: Por revisar, Abierto, Reparado, Revisado OK.
 - Lista filtrable por zona, severidad y estado, con edición, duplicado rápido, borrado.
-- Fotos desde la cámara del móvil o galería, comprimidas automáticamente; varias por daño; visualizador.
+- Fotos desde la cámara del móvil o galería, comprimidas automáticamente; varias por daño; visualizador; cada foto conserva fecha y hora local de captura y se incluye en el Excel exportado.
 - Estadísticas por severidad y por zona.
 
 ### Comparativa año a año

@@ -12,7 +12,7 @@ vi.mock("./images", async () => {
   };
 });
 
-import { buildExportWorkbook, applyCellEdits, workbookToBlob, SHEET_NAMES } from "./excel";
+import { buildExportWorkbook, applyCellEdits, workbookToBlob, SHEET_NAMES, formatPhotoDateTime } from "./excel";
 import { buildGridSheet, cellDisplay, formatNumber } from "./grid";
 import type { Inspection, Photo, Project } from "./types";
 
@@ -64,6 +64,12 @@ const photo: Photo = {
 };
 
 describe("exportación del Excel anual", () => {
+  it("formatea la fecha y hora local de las fotografías", () => {
+    const formatted = formatPhotoDateTime(new Date(2026, 5, 15, 9, 7).getTime());
+    expect(formatted).toContain("15/06/2026");
+    expect(formatted).toContain("09:07");
+  });
+
   it("genera el Excel nuevo con ediciones, resaltado, comparativa y fotos", async () => {
     const source = await makeSourceBook().xlsx.writeBuffer();
     const prev: Inspection = {

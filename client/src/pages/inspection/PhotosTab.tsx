@@ -95,7 +95,7 @@ export default function PhotosTab({ inspection, update, photoRev, notifyPhotosCh
               <figcaption className="space-y-1 p-2.5">
                 <div className="mono-label flex items-center justify-between text-[10px] text-muted-foreground">
                   <span>{p.kind === "dano" ? "Daño" : p.kind === "excel" ? "Excel" : "Suelta"}</span>
-                  <span>{new Date(p.takenAt).toLocaleDateString("es-ES")}</span>
+                  <span>{new Date(p.takenAt).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}</span>
                 </div>
                 {el && <div className="truncate text-xs font-medium">{elementLocation(el)} · {el.dano}</div>}
                 {editingCaption === p.id ? (

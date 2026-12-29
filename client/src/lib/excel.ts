@@ -55,6 +55,11 @@ function todayLabel() {
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
+export function formatPhotoDateTime(timestamp: number) {
+  const d = new Date(timestamp);
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
 /* ---------- Carga y edición ---------- */
 
 export async function loadWorkbook(buffer: ArrayBuffer): Promise<Workbook> {
@@ -508,7 +513,7 @@ function buildRegistrySheet(wb: Workbook, ctx: BuildContext) {
 }
 
 function photoCaption(p: Photo, idx: number, el: InspectionElement | null) {
-  const parts = [`FOTO ${pad2(idx + 1)}`];
+  const parts = [`FOTO ${pad2(idx + 1)}`, `Registrada: ${formatPhotoDateTime(p.takenAt)}`];
   if (el) parts.push(elementLocation(el), el.dano, severityInfo(el.severidad).short);
   if (p.caption) parts.push(p.caption);
   return parts.filter(Boolean).join(" · ");
