@@ -61,3 +61,20 @@ export function photosAtTimes<T extends { takenAt: number }>(photos: T[], text: 
     return wanted.some(w => Math.abs(w - minutes) <= 1);
   });
 }
+
+/**
+ * Fotos apuntadas por número ("F:0292", "0297/98/99/0303") o por hora ("10:32").
+ * Un "/98" tras "0297" significa 0298.
+ */
+export function findPhotos<T extends { takenAt: number; name?: string }>(photos: T[], text: string): T[] {
+  if (/\d{1,2}[:.h]\d{2}/.test(text)) return photosAtTimes(photos, text);
+  const wanted: string[] = [];
+  for (const n of text.match(/\d+/g) ?? []) {
+    const last = wanted[wanted.length - 1];
+    wanted.push(last && n.length < last.length ? last.slice(0, last.length - n.length) + n : n.padStart(4, "0"));
+  }
+  return photos.filter(p => {
+    const digits = /(\d+)\D*\.[a-z]+$/i.exec(p.name ?? "")?.[1];
+    return digits !== undefined && wanted.includes(digits.padStart(4, "0"));
+  });
+}

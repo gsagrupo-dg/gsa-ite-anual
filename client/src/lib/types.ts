@@ -81,6 +81,8 @@ export interface Photo {
   /** "excel" si está anclada a una celda, "dano" si pertenece a un daño, "suelta". */
   kind: "excel" | "dano" | "suelta";
   takenAt: number;
+  /** Nombre del archivo original (IMG_0292.JPG), para buscarla por número. */
+  name?: string;
 }
 
 export interface StoredFile {
@@ -107,6 +109,7 @@ export interface ProjectBundle {
     elementId: string | null;
     kind: Photo["kind"];
     takenAt: number;
+    name?: string;
     dataUrl: string;
   }[];
 }

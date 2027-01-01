@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { compareInspections } from "@/lib/compare";
 import { deletePhoto, listPhotos, putPhoto } from "@/lib/db";
-import { photosAtTimes } from "@/lib/photo-time";
+import { findPhotos } from "@/lib/photo-time";
 import { forgetPhotoUrl } from "@/components/PhotoImg";
 import {
   ACTIONS,
@@ -408,9 +408,9 @@ function ElementEditor({
   const [hora, setHora] = useState("");
 
   const linkByTime = async () => {
-    const found = photosAtTimes(await listPhotos(inspection.id), hora).filter(p => !photoIds.includes(p.id));
+    const found = findPhotos(await listPhotos(inspection.id), hora).filter(p => !photoIds.includes(p.id));
     if (!found.length) {
-      toast.error("No hay fotos nuevas con esa hora. Súbelas primero en la pestaña Fotos.");
+      toast.error("No hay fotos nuevas con ese número u hora. Súbelas primero en la pestaña Fotos.");
       return;
     }
     setPhotoIds(prev => [...prev, ...found.map(p => p.id)]);
@@ -575,8 +575,8 @@ function ElementEditor({
             <legend className="mono-label mb-1 text-muted-foreground">04 · Fotografías ({photoIds.length})</legend>
             <PhotoPicker onPhotos={addPhotos} compact />
             <div className="flex items-center gap-2">
-              <Input value={hora} onChange={e => setHora(e.target.value)} placeholder="Hora apuntada, p. ej. 10:32" aria-label="Hora de la foto" className="max-w-[240px]" />
-              <Button type="button" variant="outline" size="sm" disabled={!hora.trim()} onClick={linkByTime}>Buscar foto por hora</Button>
+              <Input value={hora} onChange={e => setHora(e.target.value)} placeholder="Nº de foto (0292) u hora (10:32)" aria-label="Número u hora de la foto" className="max-w-[240px]" />
+              <Button type="button" variant="outline" size="sm" disabled={!hora.trim()} onClick={linkByTime}>Buscar foto</Button>
             </div>
             {photoIds.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">

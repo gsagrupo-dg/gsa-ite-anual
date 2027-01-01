@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareInspections } from "./compare";
-import { exifDate, photosAtTimes } from "./photo-time";
+import { exifDate, findPhotos, photosAtTimes } from "./photo-time";
 import { mergeInherited } from "./previous";
 import type { Inspection, InspectionElement } from "./types";
 
@@ -36,5 +36,10 @@ describe("ITE anterior importada", () => {
     expect(new Date(takenAt).getMinutes()).toBe(32);
     expect(photosAtTimes([{ takenAt }], "10.33")).toHaveLength(1);
     expect(photosAtTimes([{ takenAt }], "11:32")).toHaveLength(0);
+  });
+
+  it("busca las fotos por el número apuntado", () => {
+    const photos = [297, 298, 300, 303].map(n => ({ takenAt: 0, name: `IMG_0${n}.JPG` }));
+    expect(findPhotos(photos, "F:0297/98/99/0303").map(p => p.name)).toEqual(["IMG_0297.JPG", "IMG_0298.JPG", "IMG_0303.JPG"]);
   });
 });

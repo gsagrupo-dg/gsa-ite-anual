@@ -124,6 +124,7 @@ export async function exportProjectBundle(project: Project): Promise<ProjectBund
         elementId: p.elementId,
         kind: p.kind,
         takenAt: p.takenAt,
+        name: p.name,
         dataUrl: await blobToDataUrl(p.blob),
       });
     }
@@ -176,6 +177,7 @@ export async function importProjectBundle(bundle: ProjectBundle): Promise<Projec
       elementId: p.elementId,
       kind: p.kind,
       takenAt: p.takenAt,
+      name: p.name,
       blob,
       width: size.width,
       height: size.height,

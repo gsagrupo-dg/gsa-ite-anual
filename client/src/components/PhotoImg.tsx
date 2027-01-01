@@ -65,6 +65,7 @@ export interface NewPhoto {
   height: number;
   /** Hora de captura de la foto original. */
   takenAt?: number;
+  name?: string;
 }
 
 /** Botones para hacer una foto con la cámara del móvil o elegir de la galería. */
@@ -91,7 +92,7 @@ export function PhotoPicker({
       for (const f of files) {
         const c = await compressImage(f);
         // La compresión elimina el EXIF: la hora se lee del original.
-        out.push({ ...c, takenAt: await captureTime(f) });
+        out.push({ ...c, takenAt: await captureTime(f), name: f.name });
       }
       await onPhotos(out);
     } finally {
@@ -147,6 +148,7 @@ export async function storePhoto(opts: {
     elementId: opts.elementId ?? null,
     kind: opts.kind,
     takenAt: opts.img.takenAt ?? Date.now(),
+    name: opts.img.name,
   };
   await putPhoto(photo);
   return photo;
