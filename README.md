@@ -12,3 +12,11 @@ Start with the Webdev skill's default-template guide. Platform login, storage, p
 `server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
 
 Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+
+## Anexo II (pestaña «Anexo II»)
+
+1. Subir el Excel del Anexo II del año anterior y las fotos del día.
+2. Marcar cada daño como «Sigue» o «Reparado», añadir daños, modificaciones y estanterías nuevas, y poner cada foto por su número o su hora.
+3. Generar el Excel (mismo formato que el anterior) y el PDF.
+
+El generador está en `client/src/lib/anexo.ts` (Excel) y `client/src/lib/anexo-pdf.ts` (PDF). Los datos se guardan solo en el navegador.

@@ -1,6 +1,7 @@
 import type ExcelJS from "exceljs";
 import { nanoid } from "nanoid";
-import type { InspectionElement, Severity } from "./types";
+import { anexoColumns, severityFromText } from "./anexo";
+import type { InspectionElement } from "./types";
 
 export interface ParsedIteWorkbook {
   isAnexoII: boolean;
@@ -19,14 +20,6 @@ function text(value: unknown): string {
   return String(value).trim();
 }
 
-function severityFromCell(value: unknown): Severity {
-  const v = text(value).toLowerCase();
-  if (v.includes("rojo") || v.includes("red")) return "rojo";
-  if (v.includes("naranja") || v.includes("orange")) return "naranja";
-  if (v.includes("verde") || v.includes("green")) return "verde";
-  return "amarillo";
-}
-
 function isoDate(value: unknown): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   const v = text(value);
@@ -39,32 +32,36 @@ function equipmentSheet(ws: ExcelJS.Worksheet) {
     text(ws.getCell("A18").value).toUpperCase().includes("NO CONFORMIDADES");
 }
 
-function makeElement(ws: ExcelJS.Worksheet, row: number, now: number): InspectionElement | null {
-  const status = text(ws.getCell(row, 1).value);
-  const damage = text(ws.getCell(row, 2).value);
-  if (!damage || !status || row < 21) return null;
+function makeElement(ws: ExcelJS.Worksheet, row: number, cols: ReturnType<typeof anexoColumns>, now: number): InspectionElement | null {
+  const at = (col: number) => (col ? text(ws.getCell(row, col).value) : "");
+  const damage = at(cols.dano);
+  if (!damage) return null;
 
-  const zona = text(ws.getCell("C8").value);
-  const estanteria = text(ws.getCell("C9").value);
-  const measure = text(ws.getCell(row, 7).value);
-  const module = text(ws.getCell(row, 9).value);
-  const direction = text(ws.getCell(row, 12).value);
-  const side = text(ws.getCell(row, 13).value);
-  const level = text(ws.getCell(row, 14).value);
-  const units = text(ws.getCell(row, 15).value);
-  const photoInfo = text(ws.getCell(row, 16).value) || text(ws.getCell(row, 17).value);
-  const location = [module && `Módulo ${module}`, direction, side].filter(Boolean).join(" · ");
-  const details = [measure && `Medida: ${measure}`, units && `Unidades: ${units}`, photoInfo && `Foto/info: ${photoInfo}`].filter(Boolean).join(" · ");
+  const status = at(cols.estado);
+  const photo = at(cols.foto) || (cols.foto > 1 ? at(cols.foto - 1) : "");
+  const anexo = {
+    hoja: ws.name,
+    estadoTexto: status,
+    medida: at(cols.medida),
+    seccion: at(cols.seccion),
+    modulo: at(cols.modulo),
+    dt: at(cols.dt),
+    lado: at(cols.lado),
+    unidades: at(cols.unidades),
+    info: /[a-záéíóúñ]{2}/i.test(photo) ? photo : "",
+  };
+  const location = [anexo.modulo && `Módulo ${anexo.modulo}`, anexo.dt, anexo.lado].filter(Boolean).join(" · ");
+  const details = [anexo.medida && `Medida: ${anexo.medida}`, anexo.unidades && `Unidades: ${anexo.unidades}`, photo && `Foto/info: ${photo}`].filter(Boolean).join(" · ");
 
   return {
     id: nanoid(12),
-    zona,
-    estanteria,
-    nivel: level,
+    zona: text(ws.getCell("C8").value),
+    estanteria: text(ws.getCell("C9").value),
+    nivel: at(cols.nivel),
     ubicacion: location,
     componente: damage,
     dano: damage,
-    severidad: severityFromCell(status),
+    severidad: severityFromText(status),
     accion: "",
     observaciones: details,
     estado: "abierto",
@@ -72,7 +69,25 @@ function makeElement(ws: ExcelJS.Worksheet, row: number, now: number): Inspectio
     photoIds: [],
     createdAt: now,
     updatedAt: now,
+    anexo,
   };
+}
+
+/** Fila de cabecera de la tabla (la que empieza por ESTADO) y sus columnas. */
+function tableLayout(ws: ExcelJS.Worksheet) {
+  let header = 19;
+  for (let row = 15; row <= 30; row++) {
+    if (text(ws.getCell(row, 1).value).toUpperCase() === "ESTADO") {
+      header = row;
+      break;
+    }
+  }
+  const titles: string[] = [];
+  for (let col = 1; col <= 20; col++) {
+    const cell = ws.getCell(header, col);
+    titles.push(cell.isMerged && cell.master.address !== cell.address ? "" : text(cell.value));
+  }
+  return { header, cols: anexoColumns(titles) };
 }
 
 export function parseRealIteWorkbook(wb: ExcelJS.Workbook): ParsedIteWorkbook {
@@ -84,8 +99,9 @@ export function parseRealIteWorkbook(wb: ExcelJS.Workbook): ParsedIteWorkbook {
   const now = Date.now();
 
   for (const ws of equipment) {
-    for (let row = 21; row <= ws.rowCount; row++) {
-      const element = makeElement(ws, row, now);
+    const { header, cols } = tableLayout(ws);
+    for (let row = header + 2; row <= ws.rowCount; row++) {
+      const element = makeElement(ws, row, cols, now);
       if (element) elements.push(element);
     }
   }

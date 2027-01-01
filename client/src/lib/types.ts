@@ -19,6 +19,38 @@ export interface InspectionElement {
   photoIds: string[];
   createdAt: number;
   updatedAt: number;
+  /** Columnas del Anexo II (tabla de no conformidades). */
+  anexo?: AnexoFields;
+}
+
+export interface AnexoFields {
+  /** Texto exacto de la columna ESTADO del Excel (AMBAR, *, vacío…). */
+  estadoTexto?: string;
+  medida?: string;
+  seccion?: string;
+  modulo?: string;
+  dt?: string;
+  lado?: string;
+  unidades?: string;
+  /** Hoja del Excel (o id de la estantería nueva) donde va el daño. */
+  hoja?: string;
+  /** Texto de FOTO/INFO que no es un número de foto. */
+  info?: string;
+}
+
+export interface AnexoShelf {
+  id: string;
+  /** Hoja del Excel anterior; null si la estantería es nueva. */
+  sheet: string | null;
+  /** Celdas de cabecera cambiadas, por referencia ("C9", "H13"…). */
+  cells: Record<string, string>;
+  generalPhotoId?: string | null;
+}
+
+export interface AnexoData {
+  informe?: string;
+  coverPhotoId?: string | null;
+  shelves: AnexoShelf[];
 }
 
 export type CellKind = "empty" | "number" | "date" | "text";
@@ -54,6 +86,7 @@ export interface Inspection {
   elements: InspectionElement[];
   cellEdits: SheetEdits;
   anchoredPhotos: AnchoredPhoto[];
+  anexo?: AnexoData;
   createdAt: number;
   updatedAt: number;
 }

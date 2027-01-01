@@ -2,6 +2,7 @@ import { AppShell } from "@/components/AppShell";
 import { SectionLabel, formatBytes, formatDateIso } from "@/components/ui-bits";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import NotFound from "@/pages/NotFound";
+import AnexoTab from "@/pages/inspection/AnexoTab";
 import CompareTab from "@/pages/inspection/CompareTab";
 import ElementsTab from "@/pages/inspection/ElementsTab";
 import ExcelTab from "@/pages/inspection/ExcelTab";
@@ -19,6 +20,7 @@ import { Link, useParams, useSearch } from "wouter";
 
 const TABS = [
   { id: "resumen", label: "Resumen" },
+  { id: "anexo", label: "Anexo II" },
   { id: "excel", label: "Excel" },
   { id: "elements", label: "Toma de datos" },
   { id: "compare", label: "Comparativa" },
@@ -208,10 +210,10 @@ export default function InspectionPage() {
             </div>
           </div>
           <button
-            onClick={() => setTab("export")}
+            onClick={() => setTab("anexo")}
             className="inline-flex h-10 items-center gap-2 border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            <Download className="h-4 w-4" /> Generar Excel nuevo
+            <Download className="h-4 w-4" /> Excel y PDF actualizados
           </button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
@@ -260,6 +262,17 @@ export default function InspectionPage() {
 
         <TabsContent value="resumen" className="pt-5">
           <SummaryTab project={project} inspection={inspection} prev={prev} workFile={workFile} photoCount={photoCount} update={update} setTab={setTab} />
+        </TabsContent>
+        <TabsContent value="anexo" className="pt-5">
+          <AnexoTab
+            project={project}
+            inspection={inspection}
+            template={workFile ?? prevFile}
+            photoRev={photoRev}
+            update={update}
+            onImportPrev={onImportPrev}
+            notifyPhotosChanged={refreshPhotos}
+          />
         </TabsContent>
         <TabsContent value="excel" className="pt-5">
           <ExcelTab
