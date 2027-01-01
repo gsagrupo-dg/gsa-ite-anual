@@ -20,3 +20,5 @@ Platform configuration is readable and editable through `webdev.config`. Default
 3. Generar el Excel (mismo formato que el anterior) y el PDF.
 
 El generador está en `client/src/lib/anexo.ts` (Excel) y `client/src/lib/anexo-pdf.ts` (PDF). Los datos se guardan solo en el navegador.
+
+Lectura automática: el botón «Leer toma de datos y rellenar» envía el PDF anotado y los datos del año anterior a la API de Claude (`client/src/lib/lectura.ts`) con una clave que introduce cada usuario y que se guarda solo en su navegador. Lo leído se revisa antes de generar.

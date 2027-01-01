@@ -34,6 +34,8 @@ export interface AnexoFields {
   unidades?: string;
   /** Hoja del Excel (o id de la estantería nueva) donde va el daño. */
   hoja?: string;
+  /** Daño nuevo añadido por la lectura automática (se sustituye al volver a leer). */
+  leido?: boolean;
   /** Texto de FOTO/INFO que no es un número de foto. */
   info?: string;
 }
@@ -45,6 +47,8 @@ export interface AnexoShelf {
   /** Celdas de cabecera cambiadas, por referencia ("C9", "H13"…). */
   cells: Record<string, string>;
   generalPhotoId?: string | null;
+  /** Estantería nueva creada por la lectura automática. */
+  leido?: boolean;
 }
 
 export interface AnexoData {
