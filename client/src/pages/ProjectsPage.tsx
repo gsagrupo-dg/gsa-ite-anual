@@ -195,7 +195,7 @@ export default function ProjectsPage() {
               <li>Revisa la comparativa con el año anterior.</li>
               <li>Genera el Excel nuevo con los cambios marcados.</li>
             </ol>
-            <a href="/ejemplo-ITE-2025.xlsx" download className="mt-3 inline-flex items-center gap-1.5 text-primary underline underline-offset-2">
+            <a href={`${import.meta.env.BASE_URL}ejemplo-ITE-2025.xlsx`} download className="mt-3 inline-flex items-center gap-1.5 text-primary underline underline-offset-2">
               <Download className="h-3.5 w-3.5" /> Excel de ejemplo ITE 2025
             </a>
           </div>

@@ -8,7 +8,7 @@ import { HazardBar } from "./ui-bits";
 export function Logo({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <img src="/gsa-marca.png" alt="GSA · Gestión de Sistemas de Almacenaje" className="h-8 w-auto sm:h-9" />
+      <img src={`${import.meta.env.BASE_URL}gsa-marca.png`} alt="GSA · Gestión de Sistemas de Almacenaje" className="h-8 w-auto sm:h-9" />
       <div className="hidden h-8 w-px bg-border sm:block" />
       <div className="hidden flex-col leading-tight sm:flex">
         <span className="mono-label text-primary">ITE Anual</span>
