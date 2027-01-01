@@ -118,10 +118,13 @@ export interface Photo {
   name?: string;
 }
 
+/** work: Excel de trabajo; prev: Excel anterior; notes: toma de datos escrita a mano (PDF). */
+export type FileRole = "work" | "prev" | "notes";
+
 export interface StoredFile {
   key: string;
   inspectionId: string;
-  role: "work" | "prev";
+  role: FileRole;
   name: string;
   size: number;
   savedAt: number;
@@ -134,7 +137,7 @@ export interface ProjectBundle {
   exportedAt: number;
   project: Project;
   inspections: Inspection[];
-  files: { inspectionId: string; role: "work" | "prev"; name: string; buffer: string }[];
+  files: { inspectionId: string; role: FileRole; name: string; buffer: string }[];
   photos: {
     id: string;
     inspectionId: string;

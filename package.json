@@ -74,6 +74,7 @@
     "mysql2": "^3.27.0",
     "nanoid": "^5.1.16",
     "next-themes": "^0.4.6",
+    "pdfjs-dist": "5.4.296",
     "react": "^19.3.1",
     "react-day-picker": "^9.14.0",
     "react-dom": "^19.3.1",

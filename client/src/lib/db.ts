@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { Inspection, Photo, Project, StoredFile } from "./types";
+import type { Inspection, Photo, Project, StoredFile, FileRole } from "./types";
 
 interface IteSchema extends DBSchema {
   projects: { key: string; value: Project };
@@ -95,16 +95,17 @@ export async function deleteInspectionCascade(id: string) {
   for (const pid of photos) await tx.objectStore("photos").delete(pid);
   await tx.objectStore("files").delete(fileKey(id, "work"));
   await tx.objectStore("files").delete(fileKey(id, "prev"));
+  await tx.objectStore("files").delete(fileKey(id, "notes"));
   await tx.done;
 }
 
 /* ---------- Ficheros Excel ---------- */
 
-export function fileKey(inspectionId: string, role: "work" | "prev") {
+export function fileKey(inspectionId: string, role: FileRole) {
   return `${inspectionId}:${role}`;
 }
 
-export async function putExcelFile(inspectionId: string, role: "work" | "prev", name: string, buffer: ArrayBuffer) {
+export async function putExcelFile(inspectionId: string, role: FileRole, name: string, buffer: ArrayBuffer) {
   const file: StoredFile = {
     key: fileKey(inspectionId, role),
     inspectionId,
@@ -118,11 +119,11 @@ export async function putExcelFile(inspectionId: string, role: "work" | "prev", 
   return file;
 }
 
-export async function getExcelFile(inspectionId: string, role: "work" | "prev") {
+export async function getExcelFile(inspectionId: string, role: FileRole) {
   return (await db()).get("files", fileKey(inspectionId, role));
 }
 
-export async function deleteExcelFile(inspectionId: string, role: "work" | "prev") {
+export async function deleteExcelFile(inspectionId: string, role: FileRole) {
   await (await db()).delete("files", fileKey(inspectionId, role));
 }
 

@@ -111,7 +111,7 @@ export async function exportProjectBundle(project: Project): Promise<ProjectBund
   const files: ProjectBundle["files"] = [];
   const photos: ProjectBundle["photos"] = [];
   for (const insp of inspections) {
-    for (const role of ["work", "prev"] as const) {
+    for (const role of ["work", "prev", "notes"] as const) {
       const f = await db.getExcelFile(insp.id, role);
       if (f) files.push({ inspectionId: insp.id, role, name: f.name, buffer: await blobToDataUrl(new Blob([f.buffer])) });
     }

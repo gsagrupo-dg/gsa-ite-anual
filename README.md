@@ -15,7 +15,7 @@ Platform configuration is readable and editable through `webdev.config`. Default
 
 ## Anexo II (pestaña «Anexo II»)
 
-1. Subir el Excel del Anexo II del año anterior y las fotos del día.
+1. Subir el Excel del Anexo II del año anterior, las fotos del día y, para verla al lado, la toma de datos escrita a mano (PDF).
 2. Marcar cada daño como «Sigue» o «Reparado», añadir daños, modificaciones y estanterías nuevas, y poner cada foto por su número o su hora.
 3. Generar el Excel (mismo formato que el anterior) y el PDF.
 

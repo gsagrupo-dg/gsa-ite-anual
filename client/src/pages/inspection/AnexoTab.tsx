@@ -1,13 +1,15 @@
 import { PhotoImg, PhotoPicker, storePhoto } from "@/components/PhotoImg";
 import { HEADER_REFS, readTemplate, statusText } from "@/lib/anexo";
 import { generateAnexo, groupByShelf, shelfCells, type TemplateShelf } from "@/lib/anexo-app";
-import { listPhotos } from "@/lib/db";
+import { getExcelFile, listPhotos, putExcelFile } from "@/lib/db";
 import { findPhotos } from "@/lib/photo-time";
 import { DEFECTS, type AnexoData, type AnexoFields, type AnexoShelf, type Inspection, type InspectionElement, type Photo, type Project, type Severity, type StoredFile } from "@/lib/types";
-import { FileSpreadsheet, FileText, Plus, Trash2, Upload, X } from "lucide-react";
+import { Eye, FileSpreadsheet, FileText, Plus, Trash2, Upload, X } from "lucide-react";
 import { nanoid } from "nanoid";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
+
+const NotesViewer = lazy(() => import("./NotesViewer"));
 
 const HEADER_LABELS: Record<string, string> = {
   C8: "Zona", C9: "Estantería nº", C10: "Nº módulos", F10: "Distribución", N8: "Tipo", K9: "Sencilla / doble",
@@ -84,6 +86,26 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
   const [sheets, setSheets] = useState<TemplateShelf[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notes, setNotes] = useState<StoredFile | null>(null);
+  const [showNotes, setShowNotes] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getExcelFile(inspection.id, "notes").then(f => alive && setNotes(f ?? null));
+    return () => {
+      alive = false;
+    };
+  }, [inspection.id]);
+
+  const uploadNotes = async (file: File) => {
+    try {
+      setNotes(await putExcelFile(inspection.id, "notes", file.name, await file.arrayBuffer()));
+      setShowNotes(true);
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudo guardar el PDF.");
+    }
+  };
 
   useEffect(() => {
     listPhotos(inspection.id).then(setPhotos);
@@ -274,7 +296,13 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
   };
 
   return (
-    <div className="space-y-6">
+    // Con la toma de datos abierta se deja sitio: a la derecha en pantalla ancha, debajo en móvil.
+    <div className={`space-y-6 ${showNotes && notes ? "pb-[50vh] lg:pb-0 lg:pr-[46vw]" : ""}`}>
+      {showNotes && notes && (
+        <Suspense fallback={null}>
+          <NotesViewer file={notes} onClose={() => setShowNotes(false)} />
+        </Suspense>
+      )}
       <datalist id="anexo-defectos">
         {DEFECTS.map(d => <option key={d} value={d} />)}
       </datalist>
@@ -282,6 +310,27 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
       <section className="space-y-3 border border-border p-4">
         <h2 className="font-semibold">1. Documentos y fotos</h2>
         <p className="truncate text-sm text-muted-foreground">Excel de partida: <strong className="text-foreground">{template.name}</strong> (se cambia en la pestaña Excel).</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className={button}>
+            <Upload className="h-4 w-4" /> {notes ? "Cambiar toma de datos" : "Adjuntar toma de datos (PDF escrito a mano)"}
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              onChange={e => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) uploadNotes(f);
+              }}
+            />
+          </label>
+          {notes && (
+            <button type="button" className={button} onClick={() => setShowNotes(v => !v)}>
+              <Eye className="h-4 w-4" /> {showNotes ? "Ocultar" : "Ver al lado"}
+            </button>
+          )}
+          {notes && <span className="min-w-0 truncate text-sm text-muted-foreground">{notes.name}</span>}
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <PhotoPicker
             onPhotos={async imgs => {
