@@ -1,15 +1,14 @@
 /**
- * Lectura automática de la toma de datos: Claude lee el PDF anotado a mano y
- * devuelve qué sigue, qué está reparado, lo nuevo y las fotos de cada cosa.
- * La llamada sale del navegador con la clave de la API que pone el usuario.
+ * Lectura automática de la toma de datos: un modelo de IA lee el PDF anotado a mano
+ * y devuelve qué sigue, qué está reparado, lo nuevo y las fotos de cada cosa.
  */
 import { nanoid } from "nanoid";
 import { HEADER_REFS, severityFromText, statusText } from "./anexo";
 import { groupByShelf, shelfCells, type TemplateShelf } from "./anexo-app";
+import { askWithPdf, currentIa } from "./ia";
 import { findPhotos } from "./photo-time";
 import type { AnexoFields, AnexoShelf, Inspection, InspectionElement, Photo } from "./types";
 
-export const MODEL = "claude-opus-5-6";
 const FIELDS = ["estado", "dano", "medida", "seccion", "modulo", "dt", "lado", "nivel", "unidades"] as const;
 type Field = (typeof FIELDS)[number];
 
@@ -93,66 +92,28 @@ async function base64(buffer: ArrayBuffer) {
   return url.slice(url.indexOf(",") + 1);
 }
 
-/** Junta el texto de una respuesta en streaming (SSE) y comprueba que terminó bien. */
-export async function streamText(body: ReadableStream<Uint8Array>, onProgress?: (chars: number) => void) {
-  const reader = body.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>).getReader();
-  let pending = "";
-  let text = "";
-  let stop = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    pending += value;
-    const lines = pending.split("\n");
-    pending = lines.pop()!;
-    for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      const event = JSON.parse(line.slice(5));
-      if (event.type === "error") throw new Error(event.error?.message ?? "El servicio devolvió un error.");
-      if (event.type === "content_block_delta" && event.delta?.type === "text_delta") {
-        text += event.delta.text;
-        onProgress?.(text.length);
-      }
-      if (event.type === "message_delta" && event.delta?.stop_reason) stop = event.delta.stop_reason;
-    }
-  }
-  if (stop !== "end_turn") {
-    throw new Error(stop === "max_tokens" ? "La lectura se cortó por ser demasiado larga." : "La lectura no terminó; vuelve a intentarlo.");
-  }
-  return text;
-}
-
-export async function readNotes(args: { key: string; pdf: ArrayBuffer; inspection: Inspection; template: TemplateShelf[]; onProgress?: (chars: number) => void }): Promise<Reading> {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": args.key,
-      "anthropic-version": "2026-10-21",
-      "anthropic-dangerous-direct-browser-access": "true",
+export async function readNotes(args: { pdf: ArrayBuffer; inspection: Inspection; template: TemplateShelf[]; onProgress?: (chars: number) => void }): Promise<Reading> {
+  const { provider, key, model, name } = currentIa();
+  if (!key) throw new Error(`Falta la clave de ${name}: ponla en «Credenciales».`);
+  const text = await askWithPdf(
+    {
+      provider,
+      key,
+      model,
+      pdf: await base64(args.pdf),
+      prompt: `${INSTRUCTIONS}\n\nAño anterior:\n${JSON.stringify(previousData(args.inspection, args.template))}`,
+      schema: SCHEMA,
     },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 64000,
-      stream: true,
-      output_config: { effort: "high", format: { type: "json_schema", schema: SCHEMA } },
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "document", source: { type: "base64", media_type: "application/pdf", data: await base64(args.pdf) } },
-            { type: "text", text: `${INSTRUCTIONS}\n\nAño anterior:\n${JSON.stringify(previousData(args.inspection, args.template))}` },
-          ],
-        },
-      ],
-    }),
-  });
-  if (!response.ok || !response.body) {
-    const detail = await response.json().catch(() => null);
-    if (response.status === 401) throw new Error("La clave de la API no es válida.");
-    throw new Error(detail?.error?.message ?? `El servicio respondió ${response.status}.`);
+    args.onProgress,
+  );
+  let reading: Reading;
+  try {
+    reading = JSON.parse(text);
+  } catch {
+    throw new Error(`El modelo ${model} no devolvió los datos en el formato esperado. Prueba con otro modelo.`);
   }
-  return JSON.parse(await streamText(response.body, args.onProgress)) as Reading;
+  if (!Array.isArray(reading.estanterias) || !Array.isArray(reading.dudas)) throw new Error(`La respuesta de ${model} está incompleta. Vuelve a intentarlo.`);
+  return reading;
 }
 
 /** Pasa la lectura a la inspección. Volver a leer sustituye lo que añadió la lectura anterior. */

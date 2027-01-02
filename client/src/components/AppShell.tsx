@@ -1,8 +1,9 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { HardDrive, HelpCircle } from "lucide-react";
+import { HardDrive, HelpCircle, KeyRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "wouter";
+import { CredentialsDialog, openCredentials } from "./CredentialsDialog";
 import { HazardBar } from "./ui-bits";
 
 export function Logo({ className }: { className?: string }) {
@@ -19,26 +20,10 @@ export function Logo({ className }: { className?: string }) {
 }
 
 const STEPS = [
-  {
-    n: "01",
-    title: "Crea el expediente y sube el Excel",
-    text: "Crea el expediente del almacén, la inspección del año y sube el Excel de la inspección anterior (o tu plantilla nueva). Ese Excel se copia como base de trabajo y queda como referencia para comparar.",
-  },
-  {
-    n: "02",
-    title: "Toma los datos y las fotos",
-    text: "En «Excel» edita cualquier celda para meter los datos nuevos e inserta fotos en la celda que quieras. En «Toma de datos» revisa los daños heredados, marca los reparados, añade los nuevos con su severidad y fotos (desde la cámara del móvil).",
-  },
-  {
-    n: "03",
-    title: "Revisa la comparativa",
-    text: "La pestaña «Comparativa» calcula automáticamente qué daños son nuevos, persistentes, empeorados, mejorados o reparados respecto al año anterior, y qué celdas del Excel han cambiado.",
-  },
-  {
-    n: "04",
-    title: "Genera el Excel nuevo",
-    text: "En «Exportar» descarga el Excel nuevo con todos los cambios resaltados y las hojas de Resumen, Comparativa, Registro de daños con fotos y Cambios en Excel.",
-  },
+  { n: "01", title: "Pon la clave de IA", text: "En «Credenciales», una clave de Anthropic, OpenAI u OpenRouter. Solo una vez en cada ordenador." },
+  { n: "02", title: "Sube los tres documentos", text: "En «Actualizar ITE»: el Excel del año anterior, el PDF anotado a mano y las fotos de este año." },
+  { n: "03", title: "Revisa", text: "Comprueba lo que se ha leído y las dudas, con la toma de datos abierta al lado. Corrige lo que haga falta." },
+  { n: "04", title: "Descarga", text: "Genera el Excel y el PDF del Anexo II de este año." },
 ];
 
 export function GuideDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -88,12 +73,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Logo />
           </Link>
           <div className="flex items-center gap-1 sm:gap-3">
+            <Link href="/actualizar" className="mono-label border border-primary bg-primary px-2.5 py-2 text-primary-foreground hover:bg-primary/90">
+              Actualizar ITE
+            </Link>
             <Link
               href="/"
-              className="mono-label px-2 py-2 text-muted-foreground transition-colors hover:text-foreground"
+              className="mono-label hidden px-2 py-2 text-muted-foreground transition-colors hover:text-foreground sm:inline"
             >
               Expedientes
             </Link>
+            <button
+              onClick={openCredentials}
+              aria-label="Credenciales"
+              className="mono-label inline-flex items-center gap-1.5 border border-input px-2.5 py-2 transition-colors hover:border-foreground/40"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Credenciales</span>
+            </button>
             <button
               onClick={() => setGuide(true)}
               className="mono-label inline-flex items-center gap-1.5 border border-input px-2.5 py-2 transition-colors hover:border-foreground/40"
@@ -112,6 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </footer>
       <GuideDialog open={guide} onOpenChange={setGuide} />
+      <CredentialsDialog />
     </div>
   );
 }

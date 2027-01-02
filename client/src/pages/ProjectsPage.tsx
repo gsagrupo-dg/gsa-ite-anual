@@ -190,10 +190,10 @@ export default function ProjectsPage() {
           <div className="mt-4 border border-dashed border-input p-4 text-xs text-muted-foreground">
             <p className="mono-label mb-2 text-foreground">Flujo anual</p>
             <ol className="list-decimal space-y-1 pl-4">
-              <li>Sube el Excel de la inspección anterior.</li>
-              <li>Mete los datos nuevos y las fotos.</li>
-              <li>Revisa la comparativa con el año anterior.</li>
-              <li>Genera el Excel nuevo con los cambios marcados.</li>
+              <li>Pulsa «Actualizar ITE».</li>
+              <li>Sube el Excel anterior, la toma de datos y las fotos.</li>
+              <li>Revisa lo leído y las dudas.</li>
+              <li>Descarga el Excel y el PDF.</li>
             </ol>
             <a href={`${import.meta.env.BASE_URL}ejemplo-ITE-2025.xlsx`} download className="mt-3 inline-flex items-center gap-1.5 text-primary underline underline-offset-2">
               <Download className="h-3.5 w-3.5" /> Excel de ejemplo ITE 2025

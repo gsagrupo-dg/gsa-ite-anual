@@ -3,24 +3,15 @@ import { HEADER_REFS, readTemplate, statusText } from "@/lib/anexo";
 import { generateAnexo, groupByShelf, shelfCells, type TemplateShelf } from "@/lib/anexo-app";
 import { getExcelFile, listPhotos, putExcelFile } from "@/lib/db";
 import { applyReading, readNotes } from "@/lib/lectura";
+import { openCredentials, useIa } from "@/components/CredentialsDialog";
 import { findPhotos } from "@/lib/photo-time";
 import { DEFECTS, type AnexoData, type AnexoFields, type AnexoShelf, type Inspection, type InspectionElement, type Photo, type Project, type Severity, type StoredFile } from "@/lib/types";
-import { Eye, FileSpreadsheet, FileText, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Eye, FileSpreadsheet, FileText, KeyRound, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { nanoid } from "nanoid";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 const NotesViewer = lazy(() => import("./NotesViewer"));
-
-const KEY = "gsa-ite-clave-api";
-
-function savedKey() {
-  try {
-    return localStorage.getItem(KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
 
 const HEADER_LABELS: Record<string, string> = {
   C8: "Zona", C9: "Estantería nº", C10: "Nº módulos", F10: "Distribución", N8: "Tipo", K9: "Sencilla / doble",
@@ -108,18 +99,19 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
     };
   }, [inspection.id]);
 
-  const [apiKey, setApiKey] = useState(savedKey);
+  const ia = useIa();
   const [reading, setReading] = useState("");
   const [result, setResult] = useState<{ summary: string; dudas: string[] } | null>(null);
 
-  const saveKey = (value: string) => {
-    setApiKey(value);
-    try {
-      localStorage.setItem(KEY, value);
-    } catch {
-      /* sin almacenamiento: vale para esta sesión */
-    }
-  };
+  // «Actualizar ITE» llega con ?leer=1: se lee una sola vez, cuando todo está cargado.
+  const autoStarted = useRef(false);
+  const autoReadRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (autoStarted.current || !autoReadRef.current || !new URLSearchParams(window.location.search).has("leer")) return;
+    autoStarted.current = true;
+    window.history.replaceState(null, "", `${window.location.pathname}?tab=anexo`);
+    if (ia.key) autoReadRef.current();
+  });
 
   const uploadNotes = async (file: File) => {
     try {
@@ -178,6 +170,8 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
       />
     </label>
   );
+
+  autoReadRef.current = null;
 
   if (!template || error || !sheets || !inspection.anexo) {
     return (
@@ -261,12 +255,11 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
 
   const autoRead = async () => {
     if (!notes) return;
-    if (!photos.length && !window.confirm("No has subido fotos: no se podrán poner en los daños. ¿Leer igualmente?")) return;
+    if (!(await listPhotos(inspection.id)).length && !window.confirm("No has subido fotos: no se podrán poner en los daños. ¿Leer igualmente?")) return;
     setReading("Leyendo las anotaciones… puede tardar unos minutos.");
     setResult(null);
     try {
       const data = await readNotes({
-        key: apiKey.trim(),
         pdf: notes.buffer,
         inspection,
         template: sheets,
@@ -287,6 +280,8 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
       setReading("");
     }
   };
+
+  autoReadRef.current = notes && inspection.anexo ? autoRead : null;
 
   const damage = (e: InspectionElement) => {
     const a = e.anexo ?? {};
@@ -397,21 +392,18 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
         {notes && (
           <div className="space-y-2 border border-primary p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={primary} disabled={!apiKey.trim() || !!reading} onClick={autoRead}>
+              <button type="button" className={primary} disabled={!ia.key || !!reading} onClick={autoRead}>
                 <Sparkles className="h-4 w-4" /> Leer toma de datos y rellenar
               </button>
-              <input
-                type="password"
-                autoComplete="off"
-                aria-label="Clave de la API de Claude"
-                placeholder="Clave de la API de Claude (sk-ant-…)"
-                className="h-9 w-72 max-w-full border border-input bg-card px-2 text-sm"
-                value={apiKey}
-                onChange={e => saveKey(e.target.value)}
-              />
+              <span className="text-sm">
+                Con <strong>{ia.name}</strong> · {ia.model}
+              </span>
+              <button type="button" className={button} onClick={openCredentials}>
+                <KeyRound className="h-4 w-4" /> {ia.key ? "Cambiar" : "Poner la clave"}
+              </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Al leer, el PDF y los datos del año anterior se envían a Anthropic y se cobra en la cuenta de esa clave. La clave se guarda solo en este navegador.
+              Al leer, el PDF y los datos del año anterior se envían a {ia.name} y se cobra en la cuenta de esa clave.
             </p>
             {reading && <p role="status" className="text-sm font-medium">{reading}</p>}
             {result && (

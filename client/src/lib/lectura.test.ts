@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyReading, streamText, type Reading } from "./lectura";
+import { buildRequest, streamText, type Provider } from "./ia";
+import { applyReading, type Reading } from "./lectura";
 import type { Inspection, Photo } from "./types";
 
 const inspection: Inspection = {
@@ -44,10 +45,23 @@ describe("lectura de la toma de datos", () => {
     }
   });
 
-  it("rechaza una respuesta cortada", async () => {
-    const body = (stop: string) =>
-      new Response(`data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"{}"}}\n\ndata: {"type":"message_delta","delta":{"stop_reason":"${stop}"}}\n\n`).body!;
-    await expect(streamText(body("end_turn"))).resolves.toBe("{}");
-    await expect(streamText(body("max_tokens"))).rejects.toThrow("demasiado larga");
+});
+
+describe("proveedores de IA", () => {
+  const sse = (...events: unknown[]) => new Response(": comentario\n\n" + events.map(e => `data: ${JSON.stringify(e)}\n\n`).join("") + "data: [DONE]\n\n").body!;
+  const ok: Record<Provider, unknown[]> = {
+    anthropic: [{ type: "content_block_delta", delta: { type: "text_delta", text: "{}" } }, { type: "message_delta", delta: { stop_reason: "end_turn" } }],
+    openai: [{ type: "response.output_text.delta", delta: "{}" }, { type: "response.completed" }],
+    openrouter: [{ choices: [{ delta: { content: "{}" } }] }, { choices: [{ delta: {}, finish_reason: "stop" }] }],
+  };
+
+  it.each(Object.keys(ok) as Provider[])("%s: manda el PDF a su servicio y junta la respuesta", async provider => {
+    const request = buildRequest({ provider, key: "clave", model: "m", pdf: "UERG", prompt: "p", schema: {} });
+    expect(new URL(request.url).hostname).toContain(provider);
+    expect(JSON.stringify(request.body)).toContain("UERG");
+    expect(JSON.stringify(request.headers)).toContain("clave");
+    await expect(streamText(provider, sse(...ok[provider]))).resolves.toBe("{}");
+    await expect(streamText(provider, sse(ok[provider][0]))).rejects.toThrow("no terminó");
+    await expect(streamText(provider, sse({ type: "error", error: { message: "sin saldo" } }))).rejects.toThrow("sin saldo");
   });
 });

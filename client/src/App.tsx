@@ -8,6 +8,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { loginErrorMessage } from "./const";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
+const UpdatePage = lazy(() => import("./pages/UpdatePage"));
 const ProjectsPage = lazy(() => import("./pages/ProjectsPage"));
 const ProjectPage = lazy(() => import("./pages/ProjectPage"));
 const InspectionPage = lazy(() => import("./pages/InspectionPage"));
@@ -26,6 +27,7 @@ function Router() {
       <Suspense fallback={<PageFallback />}>
         <Switch>
           <Route path={"/"} component={ProjectsPage} />
+          <Route path={"/actualizar"} component={UpdatePage} />
           <Route path={"/proyecto/:id"} component={ProjectPage} />
           <Route path={"/proyecto/:id/inspeccion/:iid"} component={InspectionPage} />
           <Route path={"/404"} component={NotFound} />

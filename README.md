@@ -13,12 +13,10 @@ Start with the Webdev skill's default-template guide. Platform login, storage, p
 
 Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
 
-## Anexo II (pestaña «Anexo II»)
+## Actualizar una ITE
 
-1. Subir el Excel del Anexo II del año anterior, las fotos del día y, para verla al lado, la toma de datos escrita a mano (PDF).
-2. Marcar cada daño como «Sigue» o «Reparado», añadir daños, modificaciones y estanterías nuevas, y poner cada foto por su número o su hora.
-3. Generar el Excel (mismo formato que el anterior) y el PDF.
+1. En «Credenciales», poner una clave de Anthropic, OpenAI u OpenRouter (se guarda solo en el navegador).
+2. En «Actualizar ITE», subir el Excel del Anexo II del año anterior, la toma de datos anotada a mano (PDF) y las fotos.
+3. Revisar lo leído en la pestaña «Anexo II» y generar el Excel y el PDF.
 
-El generador está en `client/src/lib/anexo.ts` (Excel) y `client/src/lib/anexo-pdf.ts` (PDF). Los datos se guardan solo en el navegador.
-
-Lectura automática: el botón «Leer toma de datos y rellenar» envía el PDF anotado y los datos del año anterior a la API de Claude (`client/src/lib/lectura.ts`) con una clave que introduce cada usuario y que se guarda solo en su navegador. Lo leído se revisa antes de generar.
+Sin clave todo funciona igual, pero los cambios se escriben a mano. Código: `client/src/lib/anexo.ts` (Excel), `anexo-pdf.ts` (PDF), `lectura.ts` e `ia.ts` (lectura con IA).
