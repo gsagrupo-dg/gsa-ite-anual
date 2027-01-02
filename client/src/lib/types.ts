@@ -36,6 +36,8 @@ export interface AnexoFields {
   hoja?: string;
   /** Daño nuevo añadido por la lectura automática (se sustituye al volver a leer). */
   leido?: boolean;
+  /** El técnico decidió dejarlo en ámbar pese a haber pasado el plazo. Vale solo para este año. */
+  ambarMantenido?: boolean;
   /** Texto de FOTO/INFO que no es un número de foto. */
   info?: string;
 }

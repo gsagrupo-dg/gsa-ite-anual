@@ -42,8 +42,9 @@ export function inheritedElements(prev: Inspection | null): InspectionElement[] 
   const now = Date.now();
   return prev.elements
     .filter(e => e.estado === "abierto" || e.estado === "por_revisar")
-    .map(e => ({
+    .map(({ anexo: { leido: _l, ambarMantenido: _a, ...anexo } = {}, ...e }) => ({
       ...e,
+      anexo,
       id: nanoid(12),
       originId: e.id,
       estado: "por_revisar" as const,

@@ -6,6 +6,7 @@ import { applyReading, readNotes } from "@/lib/lectura";
 import { openCredentials, useIa } from "@/components/CredentialsDialog";
 import { findPhotos } from "@/lib/photo-time";
 import { DEFECTS, type AnexoData, type AnexoFields, type AnexoShelf, type Inspection, type InspectionElement, type Photo, type Project, type Severity, type StoredFile } from "@/lib/types";
+import { ambarVencido, pasarARojo } from "@/lib/ambar";
 import { Eye, FileSpreadsheet, FileText, KeyRound, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { nanoid } from "nanoid";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -187,6 +188,9 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
   const { groups, loose } = groupByShelf(inspection.elements, anexo.shelves, sheets);
   const pending = inspection.elements.filter(e => e.estado === "por_revisar").length;
 
+  const vencidos = inspection.elements.filter(ambarVencido);
+  const aRojo = (ids: Set<string>) => update(i => ({ ...i, elements: i.elements.map(e => (ids.has(e.id) ? pasarARojo(e) : e)) }));
+
   const setAnexo = (patch: Partial<AnexoData>) => update(i => ({ ...i, anexo: { ...i.anexo!, ...patch } }));
   const setShelf = (id: string, fn: (s: AnexoShelf) => AnexoShelf) =>
     update(i => ({ ...i, anexo: { ...i.anexo!, shelves: i.anexo!.shelves.map(s => (s.id === id ? fn(s) : s)) } }));
@@ -241,6 +245,7 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
   const generate = async (format: "xlsx" | "pdf") => {
     if (loose.length && !window.confirm(`Hay ${loose.length} daños sin estantería y no saldrán. ¿Generar igualmente?`)) return;
     if (pending && !window.confirm(`Quedan ${pending} daños del año anterior sin revisar: saldrán como no reparados. ¿Seguir?`)) return;
+    if (vencidos.length && !window.confirm(`Hay ${vencidos.length} daños que siguen en ámbar desde la ITE anterior y, según la NTP 852, deben tratarse como rojo. ¿Generar en ámbar igualmente?`)) return;
     setBusy(true);
     try {
       await generateAnexo({ project, inspection, template, shelves: sheets, format });
@@ -286,7 +291,7 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
   const damage = (e: InspectionElement) => {
     const a = e.anexo ?? {};
     const repaired = e.estado === "reparado" || e.estado === "ok";
-    const field = (label: string, key: Exclude<keyof AnexoFields, "leido">) => (
+    const field = (label: string, key: Exclude<keyof AnexoFields, "leido" | "ambarMantenido">) => (
       <Field label={label} value={a[key] ?? ""} onChange={v => setElement(e.id, {}, { [key]: v })} />
     );
     return (
@@ -336,6 +341,15 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
               <Field label="Nivel" value={e.nivel} onChange={v => setElement(e.id, { nivel: v })} />
               {field("Unidades", "unidades")}
             </div>
+            {ambarVencido(e) && (
+              <div role="alert" className="space-y-2 border border-[#C62828] bg-[#FBE9E9] p-2 text-sm text-[#8E1B1B]">
+                <p>Sigue en ámbar desde la ITE anterior. Ha pasado el plazo de reparación de 4 semanas (NTP 852): se propone pasarlo a <strong>rojo</strong>.</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={primary} onClick={() => aRojo(new Set([e.id]))}>Pasar a rojo</button>
+                  <button type="button" className={button} onClick={() => setElement(e.id, {}, { ambarMantenido: true })}>Mantener ámbar</button>
+                </div>
+              </div>
+            )}
             <PhotoRefs label="Fotos" photos={photos} ids={e.photoIds} onChange={photoIds => setElement(e.id, { photoIds })} />
           </>
         )}
@@ -495,6 +509,14 @@ export default function AnexoTab({ project, inspection, template, photoRev, upda
       <section className="space-y-3 border border-primary p-4">
         <h2 className="font-semibold">3. Documentos actualizados</h2>
         {pending > 0 && <p className="text-sm text-[#9C3A08]">{pending} daños del año anterior sin marcar como «Sigue» o «Reparado».</p>}
+        {vencidos.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border border-[#C62828] bg-[#FBE9E9] p-2 text-sm text-[#8E1B1B]">
+            <span>{vencidos.length} daños siguen en ámbar desde la ITE anterior: según la NTP 852 deben tratarse como rojo.</span>
+            <button type="button" className={button} onClick={() => window.confirm(`¿Pasar ${vencidos.length} daños a rojo?`) && aRojo(new Set(vencidos.map(e => e.id)))}>
+              Pasar todos a rojo
+            </button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={primary} disabled={busy} onClick={() => generate("xlsx")}>
             <FileSpreadsheet className="h-4 w-4" /> Generar Excel
